@@ -1,9 +1,9 @@
 import crypto from 'node:crypto';
 import jwt from 'jsonwebtoken';
 
-const platforms = new Set(['snes','ps1','ps2','ps3','switch','xbox360']);
+const platforms = new Set(['snes','ps1','ps2','ps3','switch','xbox360','neogeo','naomi','dreamcast','megadrive','mastersystem','gba','n64','gb']);
 const idPattern = /^[A-Za-z0-9][A-Za-z0-9_-]{0,119}$/;
-const prefixes={ps1:'rbx-ps1-',ps2:'rbx-drive-ps2-',ps3:'rbx-ps3-',switch:'rbx-switch-',xbox360:'rbx-xbox360-',snes:'rbx-snes-'};
+const prefixes={ps1:'rbx-ps1-',ps2:'rbx-drive-ps2-',ps3:'rbx-ps3-',switch:'rbx-switch-',xbox360:'rbx-xbox360-',snes:'rbx-snes-',neogeo:'rbx-neogeo-',naomi:'rbx-naomi-',dreamcast:'rbx-dreamcast-',megadrive:'rbx-megadrive-',mastersystem:'rbx-mastersystem-',gba:'rbx-gba-',n64:'rbx-n64-',gb:'rbx-gb-'};
 const hwidPattern = /^[a-f0-9]{64}$/i;
 const failure = (status, message) => Object.assign(new Error(message), {status});
 const asyncRoute = fn => (req,res,next) => Promise.resolve(fn(req,res,next)).catch(next);
@@ -77,7 +77,7 @@ export function mountBox(app,{db,adminAuth,secret,limiter}) {
   }));
   app.get('/api/box/catalog',authorize,asyncRoute(async(req,res)=>{
     const r=await db.query('SELECT revision,document,updated_at FROM box_catalog WHERE id=1');
-    const row=r.rows[0];res.setHeader('Cache-Control','no-store');res.json({...row.document,revision:String(row.revision),updatedAt:row.updated_at});
+    const row=r.rows[0];res.setHeader('Cache-Control','no-store');const document=req.query.collections==='1'?row.document:{...row.document,games:row.document.games.filter(g=>!['neogeo','naomi','dreamcast','megadrive','mastersystem','gba','n64','gb'].includes(g.platform))};res.json({...document,revision:String(row.revision),updatedAt:row.updated_at});
   }));
   app.get('/api/box/session',authorize,(req,res)=>res.json({ok:true,expires_at:req.boxKey.expires_at}));
   app.post('/api/admin/box/keys',adminAuth,asyncRoute(async(req,res)=>{
@@ -112,3 +112,4 @@ export function mountBox(app,{db,adminAuth,secret,limiter}) {
     res.status(err.status||500).json({ok:false,error:err.status?err.message:'Não foi possível concluir. Tente novamente.'});
   });
 }
+
